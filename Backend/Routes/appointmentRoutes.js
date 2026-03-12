@@ -1,46 +1,48 @@
 const express = require("express");
 const router = express.Router();
-const jwt = require("jsonwebtoken");
-const Appointment = require("../models/Appointment");
+const appointmentController = require("../controllers/appointmentController");
+const { verifyToken } = require("../middleware/auth");
 
-// Middleware to protect routes
-const protect = async (req, res, next) => {
-  let token = req.headers.authorization?.split(" ")[1];
-  if (!token) return res.status(401).json({ message: "Not authorized" });
+/**
+ * Public Routes (No Authentication Required)
+ */
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded.id;
-    next();
-  } catch {
-    res.status(401).json({ message: "Token invalid" });
-  }
-};
+// Book appointment without login
+router.post("/book", appointmentController.bookAppointmentPublic);
 
-// Book appointment
-router.post("/", protect, async (req, res) => {
-  const { service, date, time } = req.body;
-  try {
-    const appointment = await Appointment.create({
-      service,
-      date,
-      time,
-      userId: req.user,
-    });
-    res.status(201).json(appointment);
-  } catch {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+/**
+ * Protected Routes (Authentication Required)
+ */
 
-// Get user appointments
-router.get("/", protect, async (req, res) => {
-  try {
-    const appointments = await Appointment.findAll({ where: { userId: req.user } });
-    res.json(appointments);
-  } catch {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+// Book appointment for logged-in user
+router.post("/", verifyToken, appointmentController.bookAppointmentUser);
+
+// Get current user's appointments
+router.get("/user", verifyToken, appointmentController.getUserAppointments);
+
+// Update own appointment
+router.put("/:id", verifyToken, appointmentController.updateAppointment);
+
+// Cancel own appointment
+router.delete("/:id", verifyToken, appointmentController.cancelAppointment);
+
+/**
+ * Admin Routes
+ */
+
+// Get all appointments (for admin dashboard)
+router.get("/", appointmentController.getAllAppointments);
+
+// Get appointment by ID
+router.get("/:id", appointmentController.getAppointmentById);
+
+// Update appointment status (admin)
+router.patch("/:id/status", verifyToken, appointmentController.updateAppointmentStatus);
+
+// Get appointments by date range
+router.get("/range/list", appointmentController.getAppointmentsByDateRange);
+
+// Get appointment statistics
+router.get("/stats/overview", appointmentController.getAppointmentStats);
 
 module.exports = router;

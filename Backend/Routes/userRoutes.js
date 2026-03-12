@@ -1,38 +1,72 @@
 const express = require("express");
 const router = express.Router();
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { verifyToken } = require("../middleware/auth");
 
-// Register
-router.post("/register", async (req, res) => {
-  const { name, email, phone, password } = req.body;
+/**
+ * Get All Users (Admin only)
+ * GET /api/users
+ */
+router.get("/", verifyToken, async (req, res) => {
   try {
-    const existing = await User.findOne({ where: { email } });
-    if (existing) return res.status(400).json({ message: "User already exists" });
+    const users = await User.findAll({
+      attributes: { exclude: ["password"] },
+    });
 
-    const user = await User.create({ name, email, phone, password });
-    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "1d" });
-
-    res.status(201).json({ token, name: user.name });
-  } catch (err) {
-    console.log(err);
+    res.json({
+      success: true,
+      users,
+    });
+  } catch (error) {
+    console.error("Get users error:", error);
     res.status(500).json({ message: "Server error" });
   }
 });
 
-// Login
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+/**
+ * Get User by ID
+ * GET /api/users/:id
+ */
+router.get("/:id", verifyToken, async (req, res) => {
   try {
-    const user = await User.findOne({ where: { email } });
-    if (!user) return res.status(400).json({ message: "Invalid credentials" });
+    const user = await User.findByPk(req.params.id, {
+      attributes: { exclude: ["password"] },
+    });
 
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
-    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "1d" });
-    res.json({ token, name: user.name });
-  } catch (err) {
+    res.json({
+      success: true,
+      user,
+    });
+  } catch (error) {
+    console.error("Get user error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+/**
+ * Delete User (Admin only)
+ * DELETE /api/users/:id
+ */
+router.delete("/:id", verifyToken, async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    await user.destroy();
+
+    res.json({
+      success: true,
+      message: "User deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete user error:", error);
     res.status(500).json({ message: "Server error" });
   }
 });

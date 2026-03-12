@@ -6,6 +6,7 @@ import Login from "./Pages/login";
 import Register from "./Pages/Register";
 import AdminDashboard from "./Pages/AdminDashboard";
 import Services from "./Pages/services";
+import BookAppointment from "./Pages/BookAppointment";
 
 const App = () => {
   return (
@@ -16,6 +17,7 @@ const App = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/appointment" element={<BookAppointment />} />
       </Routes>
     </BrowserRouter>
   );

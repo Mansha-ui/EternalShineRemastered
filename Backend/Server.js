@@ -8,8 +8,16 @@ app.use(cors());
 app.use(express.json());
 
 // Routes
-app.use("/api/users", require("./routes/userRoutes"));
-app.use("/api/appointments", require("./routes/appointmentRoutes"));
+app.use("/api/auth", require("./Routes/authRoutes"));
+app.use("/api/profile", require("./Routes/profileRoutes"));
+app.use("/api/users", require("./Routes/userRoutes"));
+app.use("/api/appointments", require("./Routes/appointmentRoutes"));
+app.use("/api/services", require("./Routes/servicesRoutes"));
+
+// Health check endpoint
+app.get("/api/health", (req, res) => {
+  res.json({ status: "Server is running", timestamp: new Date() });
+});
 
 // Test database connection and sync
 sequelize
